@@ -50,6 +50,24 @@ export function bar(used: number, idx: number) {
   return { used: u, today, over, rest }
 }
 
+// Barra sottile in SVG per desktop, VS Code e mobile: binario grigio, segmenti colorati, tacca al limite di oggi.
+export function barSvg(used: number, idx: number): string {
+  const b = bar(used, idx)
+  const limit = LIMITS[idx] ?? 100
+  const W = 1000
+  const x = (v: number) => Math.round((v / 100) * W)
+  let at = 0
+  const rect = (v: number, color: string) => {
+    if (v <= 0) return ''
+    const r = `<rect x="${x(at)}" y="0" width="${x(at + v) - x(at)}" height="6" fill="${color}"/>`
+    at += v
+    return r
+  }
+  const segs = rect(b.used, COLORS.used) + rect(b.today, COLORS.today) + rect(b.over, COLORS.over)
+  const tick = limit < 100 ? `<rect x="${x(limit) - 2}" y="0" width="4" height="6" fill="#FFFFFF" fill-opacity="0.85"/>` : ''
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="4000" height="6" viewBox="0 0 ${W} 6" preserveAspectRatio="none"><rect x="0" y="0" width="${W}" height="6" fill="#3A3F47"/>${segs}${tick}</svg>`
+}
+
 const pick = (limits: { kind: string; percentUsed: number }[]): WeeklyReading => {
   const w = limits.find(l => l.kind === 'seven_day')
   return w ? { percentUsed: w.percentUsed } : null
@@ -82,26 +100,33 @@ export const register: Register = (on, options) => {
     let w = await read($, weekly)
     if (!w) w = pick((await $.session.usage()).rateLimits)
     const idx = dayIndex(await $.clock.now(), timeZone)
-    const { Box, Text } = $.ui.resolve(e)
+    const table = $.ui.resolve(e)
+    const { Box, Text } = table
     const used = w ? w.percentUsed : null
     const p = parts(used, idx)
     const b = bar(used ?? 0, idx)
-    // Linea sottile: un Box alto una riga che taglia una fila di "━" alla sua larghezza.
+    const Svg = 'Svg' in table && e.surface !== 'terminal' ? (table as { Svg: any }).Svg : undefined
+    // Terminale: una fila di "━" tagliata alla larghezza di ciascun segmento.
     const LINE = '━'.repeat(400)
     const seg = (key: string, grow: number, color: string) =>
       grow > 0 ? (
         <Box key={key} flexGrow={grow} flexShrink={1} minWidth={0} height={1} overflow="hidden">
-          <Text color={color}>{LINE}</Text>
+          <Text color={color} wrap="clip">{LINE}</Text>
         </Box>
       ) : null
+    const line = Svg ? (
+      <Svg source={barSvg(used ?? 0, idx)} alt={`${p.used}, ${p.today}, ${p.week}`} height={6} />
+    ) : (
+      <Box flexDirection="row" width="100%" height={1}>
+        {seg('used', b.used, COLORS.used)}
+        {seg('today', b.today, COLORS.today)}
+        {seg('over', b.over, COLORS.over)}
+        {seg('rest', b.rest, COLORS.rest)}
+      </Box>
+    )
     return (
       <Box flexDirection="column" width="100%">
-        <Box flexDirection="row" width="100%" height={1}>
-          {seg('used', b.used, COLORS.used)}
-          {seg('today', b.today, COLORS.today)}
-          {seg('over', b.over, COLORS.over)}
-          {seg('rest', b.rest, COLORS.rest)}
-        </Box>
+        <Box width="100%">{line}</Box>
         <Box flexDirection="row" width="100%" justifyContent="space-between">
           <Text size="caption">
             <Text color={COLORS.used}>{'● ' + p.used}</Text>

@@ -1,5 +1,5 @@
 import { expect, test } from 'claude-code/testing'
-import { bar, dayIndex, parts } from './register'
+import { bar, barSvg, dayIndex, parts } from './register'
 
 const BAND = { plugin: 'budget-settimanale', component: 'AbovePrompt', props: { hasSurvey: false, isCollapsed: false } } as const
 
@@ -33,6 +33,15 @@ test('la riga legge seven_day da session.usage', async ($, on) => {
     const ui = await $.ui.mount({ ...BAND, surface } as any)
     expect((await ui.find({ type: 'Text', text: /oggi restano/ }))?.text).toContain('oggi restano 22,9% di 42,9%')
     expect((await ui.find({ type: 'Text', text: /settimana/ }))?.text).toBe('settimana restano 80,0%')
+    if (surface !== 'terminal') expect(await ui.find({ type: 'Svg' })).toBeTruthy()
     await ui.unmount()
   }
+})
+
+test('svg della barra', async () => {
+  const s = barSvg(31, 2)
+  expect(s).toContain('#FF8C00')
+  expect(s).toContain('#FFD400')
+  expect(s.includes('#E5484D')).toBe(false)
+  expect(barSvg(50, 2)).toContain('#E5484D')
 })
