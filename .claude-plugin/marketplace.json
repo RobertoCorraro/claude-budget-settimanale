@@ -1,0 +1,5 @@
+{
+  "name": "budget-settimanale",
+  "owner": { "name": "RobertoCorraro" },
+  "plugins": [{ "name": "budget-settimanale", "source": "./" }]
+}
