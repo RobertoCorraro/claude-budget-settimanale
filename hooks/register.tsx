@@ -23,27 +23,28 @@ export function dayIndex(nowMs: number, timeZone: string): number {
   return shifted.getUTCDay()
 }
 
-export function line(used: number | null, idx: number): string {
+export type Parts = { today: string; isOver: boolean; week: string }
+
+// Le due scritte sotto la barra.
+export function parts(used: number | null, idx: number): Parts {
   const limit = LIMITS[idx] ?? 100
-  const head = `limite ${DAYS[idx]} ${pct(limit)}`
-  if (used === null) return `Oggi: ${head} · Settimana: usato n/d`
+  if (used === null) return { today: `Oggi ${DAYS[idx]} · limite ${pct(limit)}`, isOver: false, week: 'Settimana · usato n/d' }
   const left = limit - used
-  const today = left >= 0 ? `Oggi: restano ${pct(left)}` : `Oggi: oltre di ${pct(-left)}`
-  return `${today} (${head}) · Settimana: usato ${pct(used)}, restano ${pct(Math.max(0, 100 - used))}`
+  return {
+    today: left >= 0 ? `Oggi · restano ${pct(left)} di ${pct(limit)}` : `Oggi · oltre di ${pct(-left)} (limite ${pct(limit)})`,
+    isOver: left < 0,
+    week: `Settimana · usato ${pct(used)} · restano ${pct(Math.max(0, 100 - used))}`,
+  }
 }
 
-const CELLS = 20
-
-// Segmenti della barra (20 celle, 5% ciascuna): usato, residuo di oggi, oltre il limite, resto della settimana.
+// Segmenti della barra in punti percentuali della settimana: usato, residuo di oggi, oltre il limite, resto.
 export function bar(used: number, idx: number) {
   const limit = LIMITS[idx] ?? 100
-  const c = (v: number) => Math.max(0, Math.min(CELLS, Math.round(v / (100 / CELLS))))
-  const u = c(Math.min(used, limit))
-  const l = c(limit)
-  const o = used > limit ? Math.max(0, c(used) - l) : 0
-  const today = used > limit ? 0 : l - u
-  const rest = CELLS - u - today - o
-  return { used: u, today, over: o, rest }
+  const u = Math.max(0, Math.min(used, limit, 100))
+  const over = Math.max(0, Math.min(used, 100) - limit)
+  const today = Math.max(0, limit - used)
+  const rest = Math.max(0, 100 - u - today - over)
+  return { used: u, today, over, rest }
 }
 
 const pick = (limits: { kind: string; percentUsed: number }[]): WeeklyReading => {
@@ -80,17 +81,22 @@ export const register: Register = (on, options) => {
     const idx = dayIndex(await $.clock.now(), timeZone)
     const { Box, Text } = $.ui.resolve(e)
     const used = w ? w.percentUsed : null
-    const text = line(used, idx)
-    if (used === null) return <Text dimColor>{text}</Text>
-    const b = bar(used, idx)
-    const over = b.over > 0
+    const p = parts(used, idx)
+    const b = bar(used ?? 0, idx)
+    const seg = (key: string, grow: number, color: string) =>
+      grow > 0 ? <Box key={key} flexGrow={grow} flexShrink={1} minWidth={0} height={1} backgroundColor={color as any} /> : null
     return (
-      <Box flexDirection="row">
-        <Text color="cyan">{'█'.repeat(b.used)}</Text>
-        <Text color="green">{'█'.repeat(b.today)}</Text>
-        <Text color="red">{'█'.repeat(b.over)}</Text>
-        <Text dimColor>{'░'.repeat(b.rest)}</Text>
-        <Text color={over ? 'red' : undefined} dimColor={!over}>{' ' + text}</Text>
+      <Box flexDirection="column" width="100%">
+        <Box flexDirection="row" width="100%" height={1}>
+          {seg('used', b.used, 'cyan')}
+          {seg('today', b.today, 'green')}
+          {seg('over', b.over, 'red')}
+          {seg('rest', b.rest, 'gray')}
+        </Box>
+        <Box flexDirection="row" width="100%" justifyContent="space-between">
+          <Text size="caption" color={p.isOver ? 'red' : 'green'}>{p.today}</Text>
+          <Text size="caption" color="cyan">{p.week}</Text>
+        </Box>
       </Box>
     )
   })
