@@ -1,10 +1,12 @@
 # budget-settimanale
 
-Mod per Claude Code: una riga sempre visibile sopra il campo di scrittura con l'utilizzo settimanale reale (finestra `seven_day` di `$.session.usage()`), il limite cumulativo di oggi e quanto resta.
+Mod per Claude Code: una riga sempre visibile sopra il campo di scrittura con l'utilizzo settimanale reale (finestra `seven_day` di `$.session.usage()`), il budget residuo di oggi e quello della settimana, con una barra colorata.
 
 ```
-Settimana: usato 31,0% · Limite oggi (Mar) 42,9% · restano 11,9%
+██████▒▒▒░░░░░░░░░░░ Oggi: restano 11,9% (limite Mar 42,9%) · Settimana: usato 31,0%, restano 69,0%
 ```
+
+Barra di 20 celle (5% ciascuna) sull'intera settimana: ciano = usato, verde = residuo di oggi, rosso = oltre il limite di oggi, grigio = resto della settimana.
 
 Limite cumulativo per giorno: Dom 14,3%, Lun 28,6%, Mar 42,9%, Mer 57,1%, Gio 71,4%, Ven 85,7%, Sab 100%. Il giorno va dalle 9:00 alle 9:00; la settimana riparte domenica alle 9:00. Oltre il limite la riga diventa rossa e mostra "oltre di X%".
 
@@ -13,16 +15,16 @@ Limite cumulativo per giorno: Dom 14,3%, Lun 28,6%, Mar 42,9%, Mer 57,1%, Gio 71
 Al prompt di una sessione Claude Code nel terminale:
 
 ```
-/plugin install budget-settimanale --marketplace RobertoCorraro/budget-settimanale
+/plugin install budget-settimanale --marketplace RobertoCorraro/claude-budget-settimanale
 ```
 
 Da shell:
 
 ```bash
-claude plugin install budget-settimanale --marketplace RobertoCorraro/budget-settimanale
+claude plugin install budget-settimanale --marketplace RobertoCorraro/claude-budget-settimanale
 ```
 
-Nell'app desktop: + accanto al prompt, Plugins, Add marketplace con `RobertoCorraro/budget-settimanale`, poi Add plugin.
+Nell'app desktop: + accanto al prompt, Plugins, Add marketplace con `RobertoCorraro/claude-budget-settimanale`, poi Add plugin.
 
 Scegli lo scope utente per averla in tutte le sessioni.
 

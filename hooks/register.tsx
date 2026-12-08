@@ -25,11 +25,25 @@ export function dayIndex(nowMs: number, timeZone: string): number {
 
 export function line(used: number | null, idx: number): string {
   const limit = LIMITS[idx] ?? 100
-  const head = `Limite oggi (${DAYS[idx]}) ${pct(limit)}`
-  if (used === null) return `Settimana: usato n/d · ${head}`
+  const head = `limite ${DAYS[idx]} ${pct(limit)}`
+  if (used === null) return `Oggi: ${head} · Settimana: usato n/d`
   const left = limit - used
-  const tail = left >= 0 ? `restano ${pct(left)}` : `oltre di ${pct(-left)}`
-  return `Settimana: usato ${pct(used)} · ${head} · ${tail}`
+  const today = left >= 0 ? `Oggi: restano ${pct(left)}` : `Oggi: oltre di ${pct(-left)}`
+  return `${today} (${head}) · Settimana: usato ${pct(used)}, restano ${pct(Math.max(0, 100 - used))}`
+}
+
+const CELLS = 20
+
+// Segmenti della barra (20 celle, 5% ciascuna): usato, residuo di oggi, oltre il limite, resto della settimana.
+export function bar(used: number, idx: number) {
+  const limit = LIMITS[idx] ?? 100
+  const c = (v: number) => Math.max(0, Math.min(CELLS, Math.round(v / (100 / CELLS))))
+  const u = c(Math.min(used, limit))
+  const l = c(limit)
+  const o = used > limit ? Math.max(0, c(used) - l) : 0
+  const today = used > limit ? 0 : l - u
+  const rest = CELLS - u - today - o
+  return { used: u, today, over: o, rest }
 }
 
 const pick = (limits: { kind: string; percentUsed: number }[]): WeeklyReading => {
@@ -64,9 +78,20 @@ export const register: Register = (on, options) => {
     let w = await read($, weekly)
     if (!w) w = pick((await $.session.usage()).rateLimits)
     const idx = dayIndex(await $.clock.now(), timeZone)
-    const { Text } = $.ui.resolve(e)
+    const { Box, Text } = $.ui.resolve(e)
     const used = w ? w.percentUsed : null
-    const over = used !== null && used > (LIMITS[idx] ?? 100)
-    return over ? <Text color="red">{line(used, idx)}</Text> : <Text dimColor>{line(used, idx)}</Text>
+    const text = line(used, idx)
+    if (used === null) return <Text dimColor>{text}</Text>
+    const b = bar(used, idx)
+    const over = b.over > 0
+    return (
+      <Box flexDirection="row">
+        <Text color="cyan">{'█'.repeat(b.used)}</Text>
+        <Text color="green">{'█'.repeat(b.today)}</Text>
+        <Text color="red">{'█'.repeat(b.over)}</Text>
+        <Text dimColor>{'░'.repeat(b.rest)}</Text>
+        <Text color={over ? 'red' : undefined} dimColor={!over}>{' ' + text}</Text>
+      </Box>
+    )
   })
 }
