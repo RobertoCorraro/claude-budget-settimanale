@@ -13,9 +13,9 @@ test('giorni dalle 9 alle 9 in Europe/Rome', async () => {
 })
 
 test('scritte sotto la barra', async () => {
-  expect(parts(31, 2)).toEqual({ today: 'Oggi · restano 11,9% di 42,9%', isOver: false, week: 'Settimana · usato 31,0% · restano 69,0%' })
-  expect(parts(50, 2)).toEqual({ today: 'Oggi · oltre di 7,1% (limite 42,9%)', isOver: true, week: 'Settimana · usato 50,0% · restano 50,0%' })
-  expect(parts(null, 0).today).toBe('Oggi Dom · limite 14,3%')
+  expect(parts(31, 2)).toEqual({ used: 'usato 31,0%', today: 'oggi restano 11,9% di 42,9%', isOver: false, week: 'settimana restano 69,0%' })
+  expect(parts(50, 2)).toEqual({ used: 'usato 50,0%', today: 'oltre il limite di oggi di 7,1%', isOver: true, week: 'settimana restano 50,0%' })
+  expect(parts(null, 0).today).toBe('limite Dom 14,3%')
 })
 
 test('segmenti della barra sommano 100', async () => {
@@ -31,8 +31,8 @@ test('la riga legge seven_day da session.usage', async ($, on) => {
   on('clock.now', () => ({ value: Date.parse('2026-12-08T10:00:00Z') }))
   for (const surface of ['terminal', 'desktop', 'mobile'] as const) {
     const ui = await $.ui.mount({ ...BAND, surface } as any)
-    expect((await ui.find({ type: 'Text', text: /Oggi/ }))?.text).toBe('Oggi · restano 22,9% di 42,9%')
-    expect((await ui.find({ type: 'Text', text: /Settimana/ }))?.text).toBe('Settimana · usato 20,0% · restano 80,0%')
+    expect((await ui.find({ type: 'Text', text: /oggi restano/ }))?.text).toContain('oggi restano 22,9% di 42,9%')
+    expect((await ui.find({ type: 'Text', text: /settimana/ }))?.text).toBe('settimana restano 80,0%')
     await ui.unmount()
   }
 })

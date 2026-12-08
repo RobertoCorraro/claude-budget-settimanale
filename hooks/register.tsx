@@ -23,17 +23,20 @@ export function dayIndex(nowMs: number, timeZone: string): number {
   return shifted.getUTCDay()
 }
 
-export type Parts = { today: string; isOver: boolean; week: string }
+export const COLORS = { used: '#FF8C00', today: '#FFD400', over: '#E5484D', rest: 'gray', week: '#9AA4B2' } as const
 
-// Le due scritte sotto la barra.
+export type Parts = { used: string; today: string; isOver: boolean; week: string }
+
+// Le scritte sotto la barra, ciascuna nel colore del suo segmento.
 export function parts(used: number | null, idx: number): Parts {
   const limit = LIMITS[idx] ?? 100
-  if (used === null) return { today: `Oggi ${DAYS[idx]} · limite ${pct(limit)}`, isOver: false, week: 'Settimana · usato n/d' }
+  if (used === null) return { used: 'usato n/d', today: `limite ${DAYS[idx]} ${pct(limit)}`, isOver: false, week: 'settimana n/d' }
   const left = limit - used
   return {
-    today: left >= 0 ? `Oggi · restano ${pct(left)} di ${pct(limit)}` : `Oggi · oltre di ${pct(-left)} (limite ${pct(limit)})`,
+    used: `usato ${pct(used)}`,
+    today: left >= 0 ? `oggi restano ${pct(left)} di ${pct(limit)}` : `oltre il limite di oggi di ${pct(-left)}`,
     isOver: left < 0,
-    week: `Settimana · usato ${pct(used)} · restano ${pct(Math.max(0, 100 - used))}`,
+    week: `settimana restano ${pct(Math.max(0, 100 - used))}`,
   }
 }
 
@@ -83,19 +86,29 @@ export const register: Register = (on, options) => {
     const used = w ? w.percentUsed : null
     const p = parts(used, idx)
     const b = bar(used ?? 0, idx)
+    // Linea sottile: un Box alto una riga che taglia una fila di "━" alla sua larghezza.
+    const LINE = '━'.repeat(400)
     const seg = (key: string, grow: number, color: string) =>
-      grow > 0 ? <Box key={key} flexGrow={grow} flexShrink={1} minWidth={0} height={1} backgroundColor={color as any} /> : null
+      grow > 0 ? (
+        <Box key={key} flexGrow={grow} flexShrink={1} minWidth={0} height={1} overflow="hidden">
+          <Text color={color}>{LINE}</Text>
+        </Box>
+      ) : null
     return (
       <Box flexDirection="column" width="100%">
         <Box flexDirection="row" width="100%" height={1}>
-          {seg('used', b.used, 'cyan')}
-          {seg('today', b.today, 'green')}
-          {seg('over', b.over, 'red')}
-          {seg('rest', b.rest, 'gray')}
+          {seg('used', b.used, COLORS.used)}
+          {seg('today', b.today, COLORS.today)}
+          {seg('over', b.over, COLORS.over)}
+          {seg('rest', b.rest, COLORS.rest)}
         </Box>
         <Box flexDirection="row" width="100%" justifyContent="space-between">
-          <Text size="caption" color={p.isOver ? 'red' : 'green'}>{p.today}</Text>
-          <Text size="caption" color="cyan">{p.week}</Text>
+          <Text size="caption">
+            <Text color={COLORS.used}>{'● ' + p.used}</Text>
+            <Text dimColor>{'   '}</Text>
+            <Text color={p.isOver ? COLORS.over : COLORS.today}>{'● ' + p.today}</Text>
+          </Text>
+          <Text size="caption" color={COLORS.week}>{p.week}</Text>
         </Box>
       </Box>
     )
